@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Galaxy Love</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at center, #0a0015 0%, #000 80%);
+  font-family: 'Arial', sans-serif;
+}
+
+canvas {
+  display: block;
+}
+
+.loveText {
+  position: absolute;
+  font-weight: bold;
+  pointer-events: none;
+  text-shadow: 0 0 6px #ff69b4, 0 0 12px #ff1493;
+  animation: fall linear infinite;
+}
+
+@keyframes fall {
+  0% { transform: translateY(-10vh); }
+  100% { transform: translateY(110vh); }
+}
+</style>
+</head>
+
+<body>
+
+<audio autoplay loop id="bgm">
+  <source src="music.mp3" type="audio/mpeg">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+let scene = new THREE.Scene();
+let camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 2000);
+let renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+camera.position.z = 5;
+
+// ⭐ Tạo sao ngân hà
+let starsGeometry = new THREE.BufferGeometry();
+let starCount = 2000;
+let positions = [];
+
+for (let i = 0; i < starCount; i++) {
+  positions.push(
+    (Math.random() - 0.5) * 1000,
+    (Math.random() - 0.5) * 1000,
+    (Math.random() - 0.5) * 1000
+  );
+}
+
+starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+
+let starsMaterial = new THREE.PointsMaterial({
+  color: 0xffffff,
+  size: 1
+});
+
+let starField = new THREE.Points(starsGeometry, starsMaterial);
+scene.add(starField);
+
+// 🎆 Pháo hoa hồng
+function createFirework(x, y) {
+  let geometry = new THREE.BufferGeometry();
+  let positions = [];
+  for (let i = 0; i < 200; i++) {
+    positions.push(0,0,0);
+  }
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
+
+  let material = new THREE.PointsMaterial({
+    color: 0xff69b4,
+    size: 3
+  });
+
+  let firework = new THREE.Points(geometry, material);
+  firework.position.set(
+    (x/window.innerWidth - 0.5)*20,
+    -(y/window.innerHeight - 0.5)*20,
+    -10
+  );
+
+  scene.add(firework);
+
+  let pos = geometry.attributes.position.array;
+
+  let interval = setInterval(()=>{
+    for(let i=0;i<pos.length;i+=3){
+      pos[i] += (Math.random()-0.5)*0.5;
+      pos[i+1] += (Math.random()-0.5)*0.5;
+      pos[i+2] += (Math.random()-0.5)*0.5;
+    }
+    geometry.attributes.position.needsUpdate = true;
+  },30);
+
+  setTimeout(()=>{
+    clearInterval(interval);
+    scene.remove(firework);
+  },800);
+}
+
+window.addEventListener('click', (e)=>{
+  createFirework(e.clientX, e.clientY);
+});
+
+// 🖱 Xoay 360°
+let isDragging = false;
+let previousMousePosition = {x:0,y:0};
+
+renderer.domElement.addEventListener('mousedown', (e)=>{
+  isDragging = true;
+});
+renderer.domElement.addEventListener('mouseup', ()=>{ isDragging=false; });
+renderer.domElement.addEventListener('mousemove', (e)=>{
+  if(isDragging){
+    let deltaX = e.clientX - previousMousePosition.x;
+    let deltaY = e.clientY - previousMousePosition.y;
+    camera.rotation.y += deltaX * 0.005;
+    camera.rotation.x += deltaY * 0.005;
+  }
+  previousMousePosition = {x:e.clientX, y:e.clientY};
+});
+
+// 📱 Touch mobile
+renderer.domElement.addEventListener('touchmove', (e)=>{
+  let touch = e.touches[0];
+  camera.rotation.y += touch.clientX * 0.00001;
+  camera.rotation.x += touch.clientY * 0.00001;
+});
+
+// 💗 Tạo chữ rơi
+const texts = [
+"18-10-2025",
+"anh yêu bẹp nhiều",
+"mình sẽ bên nhau mãi mãi",
+"năm mới xinh đẹp hơn",
+"thương vợ bún",
+"em có nhớ anh khôngg",
+"anh muốn lấy bún làm vợ",
+"đừng rời bỏ anh nhé",
+"anh sẽ cho bẹp những thứ tốt đẹp nhất",
+"thương bé bẹp lắm",
+"bé ăn cơm chưa",
+"bé mệt hongg",
+"anh nhớ bé lắmmm",
+"vợ iu năm mới vui vẻ",
+"yeu vợ lắm",
+"vợ oiiiiiii",
+"ua la gi",
+"anh bớt diii",
+"anh immm di",
+"dco nch voi tui nuaaaa",
+"ck oiiii",
+"nho ckk",
+"oii ck dayy",
+"ck nghe nee",
+"nho vk lamm a",
+"vk cung nho anhh",
+"ck thưn vk lamm"
+];
+
+function createText(){
+  let div = document.createElement("div");
+  div.className="loveText";
+  div.innerText = texts[Math.floor(Math.random()*texts.length)];
+  div.style.left = Math.random()*100 + "vw";
+  div.style.top = "-5vh";
+  div.style.fontSize = (14 + Math.random()*10) + "px";
+  div.style.color = Math.random()>0.5 ? "#ff69b4" : "#ffffff";
+  div.style.animationDuration = (8 + Math.random()*5) + "s";
+  document.body.appendChild(div);
+
+  setTimeout(()=>{ div.remove(); },13000);
+}
+
+setInterval(createText, 800);
+
+// 🎬 Animate
+function animate(){
+  requestAnimationFrame(animate);
+  starField.rotation.y += 0.0005;
+  renderer.render(scene, camera);
+}
+animate();
+
+// resize
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
